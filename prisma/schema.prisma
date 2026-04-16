@@ -46,8 +46,8 @@ model User {
   /**
    * Relations
    */
-  booksCreated Book[] @relation("BooksCreatedByUser")
-  // reviews             BookReview[]
+  booksCreated Book[]       @relation("BooksCreatedByUser")
+  reviews      BookReview[]
   // favorites           UserFavorite[]
   // readingHistory      UserReadingHistory[]
   // paymentTransactions PaymentTransaction[]
@@ -110,7 +110,7 @@ model Book {
   createdBy User          @relation("BooksCreatedByUser", fields: [createdById], references: [id])
   summary   BookSummary?
   chapters  BookChapter[]
-  // reviews        BookReview[]
+  reviews   BookReview[]
   // favorites      UserFavorite[]
   // readingHistory UserReadingHistory[]
   // user      User?    @relation(fields: [userId], references: [id])
@@ -161,4 +161,30 @@ model BookChapter {
 
   @@index([bookId])
   @@map("book_chapters")
+}
+
+// 6. Book Reviews Table
+model BookReview {
+  id                 Int      @id @default(autoincrement())
+  bookId             Int      @map("book_id")
+  userId             String   @map("user_id")
+  rating             Int // 1 to 5
+  reviewTitle        String?  @map("review_title")
+  reviewText         String?  @map("review_text") @db.Text
+  isVerifiedPurchase Boolean  @default(false) @map("is_verified_purchase")
+  isApproved         Boolean  @default(true) @map("is_approved")
+  helpfulCount       Int      @default(0) @map("helpful_count")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, userId]) // One review per user per book
+  @@index([bookId])
+  @@index([userId])
+  @@map("book_reviews")
 }
