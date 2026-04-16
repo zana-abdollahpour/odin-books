@@ -31,6 +31,13 @@ enum PlanType {
   LIFETIME
 }
 
+enum PaymentStatus {
+  PENDING
+  SUCCEEDED
+  FAILED
+  REFUNDED
+}
+
 // 1. Users Table
 model User {
   id                    String             @id @default(uuid())
@@ -52,11 +59,11 @@ model User {
   /**
    * Relations
    */
-  booksCreated   Book[]               @relation("BooksCreatedByUser")
-  reviews        BookReview[]
-  favorites      UserFavorite[]
-  readingHistory UserReadingHistory[]
-  // paymentTransactions PaymentTransaction[]
+  booksCreated        Book[]               @relation("BooksCreatedByUser")
+  reviews             BookReview[]
+  favorites           UserFavorite[]
+  readingHistory      UserReadingHistory[]
+  paymentTransactions PaymentTransaction[]
   // subscriptionsOrders SubscriptionOrder[]
   // adminActivityLogs   AdminActivityLog[]
 
@@ -251,4 +258,26 @@ model SubscriptionPlan {
   updatedAt     DateTime @updatedAt @map("updated_at")
 
   @@map("subscription_plans")
+}
+
+// 10. Payment Transactions Table
+model PaymentTransaction {
+  id                    Int           @id @default(autoincrement())
+  userId                String        @map("user_id")
+  stripePaymentIntentId String?       @map("stripe_payment_intent_id")
+  amount                Decimal       @db.Decimal(10, 2)
+  currency              String        @default("USD")
+  paymentStatus         PaymentStatus @map("payment_status")
+  planType              PlanType      @map("plan_type")
+  metadata              Json? // Additional payment metadata
+  createdAt             DateTime      @default(now()) @map("created_at")
+  updatedAt             DateTime      @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  user User @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("payment_transactions")
 }
