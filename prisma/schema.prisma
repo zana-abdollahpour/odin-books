@@ -72,7 +72,7 @@ model User {
   readingHistory      UserReadingHistory[]
   paymentTransactions PaymentTransaction[]
   subscriptionsOrders SubscriptionOrder[]
-  // adminActivityLogs   AdminActivityLog[]
+  adminActivityLogs   AdminActivityLog[]
 
   @@map("users")
 }
@@ -315,4 +315,24 @@ model SubscriptionOrder {
   @@index([userId])
   @@index([orderStatus])
   @@map("subscription_orders")
+}
+
+// 12. Admin Activity Logs Table
+model AdminActivityLog {
+  id          Int      @id @default(autoincrement())
+  adminId     String   @map("admin_id")
+  actionType  String   @map("action_type")
+  targetType  String   @map("target_type") // 'book', 'category', 'user', etc.
+  targetId    Int?     @map("target_id")
+  description String?  @db.Text
+  ipAddress   String?  @map("ip_address")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  /**
+   * Relations
+   */
+  admin User @relation(fields: [adminId], references: [id])
+
+  @@index([adminId])
+  @@map("admin_activity_logs")
 }
