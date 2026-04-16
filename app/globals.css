@@ -5,11 +5,70 @@
   --foreground: #171717;
 }
 
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #888888;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #555555;
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+
+  --color-primary-50: #f0f9ff;
+  --color-primary-100: #e0f2fe;
+  --color-primary-200: #bae6fd;
+  --color-primary-300: #7dd3fc;
+  --color-primary-400: #38bdf8;
+  --color-primary-500: #0ea5e9;
+  --color-primary-600: #0284c7;
+  --color-primary-700: #0369a1;
+  --color-primary-800: #075985;
+  --color-primary-900: #0c4a6e;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spinner {
+  animation: spin 1s linear infinite;
+}
+
+.audio-player {
+  @apply w-full rounded-lg bg-white p-4 shadow-lg dark:bg-gray-800;
+}
+
+.audio-controls {
+  @apply flex items-center justify-between gap-4;
+}
+
+.book-card {
+  @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-xl;
+}
+
+.premium-badge {
+  @apply inline-flex items-center rounded-full bg-[linear-gradient(to_right,#fdc700,#d08700)] px-2 py-1 text-xs font-semibold text-white;
+}
+
+.text-balance {
+  text-wrap: balance;
 }
 
 @media (prefers-color-scheme: dark) {
