@@ -6,35 +6,6 @@ datasource db {
   provider = "mysql"
 }
 
-model User {
-  id                    String             @id @default(uuid())
-  email                 String             @unique
-  passwordHash          String             @map("password_hash")
-  fullName              String             @map("full_name")
-  role                  UserRole           @default(USER)
-  subscriptionTier      SubscriptionTier   @default(FREE) @map("subscription_tier")
-  subscriptionStatus    SubscriptionStatus @default(INACTIVE) @map("subscription_status")
-  subscriptionStartDate DateTime?          @map("subscription_start_date")
-  subscriptionEndDate   DateTime?          @map("subscription_end_date")
-  stripeCustomerId      String?            @map("stripe_customer_id")
-  stripeSubscriptionId  String?            @map("stripe_subscription_id")
-  audioListenTime       Int                @default(0) @map("audio_listen_time")
-  emailVerified         Boolean            @default(false) @map("email_verified")
-  createdAt             DateTime           @default(now()) @map("created_at")
-  updatedAt             DateTime           @updatedAt @map("updated_at")
-
-  /// Relations 
-  // booksCreated        Book[]               @relation("BooksCreatedByUser")
-  // reviews             BookReview[]
-  // favorites           UserFavorite[]
-  // readingHistory      UserReadingHistory[]
-  // paymentTransactions PaymentTransaction[]
-  // subscriptionsOrders SubscriptionOrder[]
-  // adminActivityLogs   AdminActivityLog[]
-
-  @@map("users")
-}
-
 enum UserRole {
   USER
   ADMIN
@@ -52,4 +23,56 @@ enum SubscriptionStatus {
   INACTIVE
   EXPIRED
   CANCELLED
+}
+
+// 1. Users Table
+model User {
+  id                    String             @id @default(uuid())
+  email                 String             @unique
+  passwordHash          String             @map("password_hash")
+  fullName              String             @map("full_name")
+  role                  UserRole           @default(USER)
+  subscriptionTier      SubscriptionTier   @default(FREE) @map("subscription_tier")
+  subscriptionStatus    SubscriptionStatus @default(INACTIVE) @map("subscription_status")
+  subscriptionStartDate DateTime?          @map("subscription_start_date")
+  subscriptionEndDate   DateTime?          @map("subscription_end_date")
+  stripeCustomerId      String?            @map("stripe_customer_id")
+  stripeSubscriptionId  String?            @map("stripe_subscription_id")
+  audioListenTime       Int                @default(0) @map("audio_listen_time")
+  emailVerified         Boolean            @default(false) @map("email_verified")
+  createdAt             DateTime           @default(now()) @map("created_at")
+  updatedAt             DateTime           @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  // booksCreated        Book[]               @relation("BooksCreatedByUser")
+  // reviews             BookReview[]
+  // favorites           UserFavorite[]
+  // readingHistory      UserReadingHistory[]
+  // paymentTransactions PaymentTransaction[]
+  // subscriptionsOrders SubscriptionOrder[]
+  // adminActivityLogs   AdminActivityLog[]
+
+  @@map("users")
+}
+
+// 2. Categories Table
+model Category {
+  id           Int      @id @default(autoincrement())
+  name         String   @unique
+  slug         String   @unique
+  description  String?  @db.Text
+  icon         String? // icon name or URL
+  displayOrder Int      @default(0) @map("display_order")
+  isActive     Boolean  @default(true) @map("is_active")
+  createdAt    DateTime @default(now()) @map("created_at")
+  updatedAt    DateTime @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  // books Book[]
+
+  @@map("categories")
 }
