@@ -25,6 +25,12 @@ enum SubscriptionStatus {
   CANCELLED
 }
 
+enum PlanType {
+  MONTHLY
+  YEARLY
+  LIFETIME
+}
+
 // 1. Users Table
 model User {
   id                    String             @id @default(uuid())
@@ -229,4 +235,20 @@ model UserReadingHistory {
   @@index([userId])
   @@index([bookId])
   @@map("user_reading_history")
+}
+
+// 9. Subscription Plans Table
+model SubscriptionPlan {
+  id            Int      @id @default(autoincrement())
+  planName      String   @map("plan_name")
+  planType      PlanType @map("plan_type")
+  price         Decimal  @db.Decimal(10, 2)
+  features      Json? // JSON array of features
+  stripePriceId String?  @map("stripe_price_id")
+  isActive      Boolean  @default(true) @map("is_active")
+  displayOrder  Int      @default(0) @map("display_order")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("subscription_plans")
 }
