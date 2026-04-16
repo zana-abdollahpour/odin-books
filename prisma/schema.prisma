@@ -106,9 +106,9 @@ model Book {
   /**
    * Relations
    */
-  category  Category @relation(fields: [categoryId], references: [id])
-  createdBy User     @relation("BooksCreatedByUser", fields: [createdById], references: [id])
-  // summary        BookSummary?
+  category  Category     @relation(fields: [categoryId], references: [id])
+  createdBy User         @relation("BooksCreatedByUser", fields: [createdById], references: [id])
+  summary   BookSummary?
   // chapters       BookChapter[]
   // reviews        BookReview[]
   // favorites      UserFavorite[]
@@ -120,4 +120,23 @@ model Book {
   @@index([createdById])
   @@index([slug])
   @@map("books")
+}
+
+// 4. Book Summaries Table
+model BookSummary {
+  id              Int      @id @default(autoincrement())
+  bookId          Int      @unique @map("book_id")
+  mainSummary     String?  @map("main_summary") @db.Text // Brief overview
+  keyTakeaways    Json?    @map("key_takeaways") // Array of key points
+  fullSummary     String?  @map("full_summary") @db.LongText // Complete summary
+  tableOfContents Json?    @map("table_of_contents") // Structured TOC
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@map("book_summaries")
 }
