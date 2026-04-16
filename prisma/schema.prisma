@@ -106,10 +106,10 @@ model Book {
   /**
    * Relations
    */
-  category  Category     @relation(fields: [categoryId], references: [id])
-  createdBy User         @relation("BooksCreatedByUser", fields: [createdById], references: [id])
+  category  Category      @relation(fields: [categoryId], references: [id])
+  createdBy User          @relation("BooksCreatedByUser", fields: [createdById], references: [id])
   summary   BookSummary?
-  // chapters       BookChapter[]
+  chapters  BookChapter[]
   // reviews        BookReview[]
   // favorites      UserFavorite[]
   // readingHistory UserReadingHistory[]
@@ -139,4 +139,26 @@ model BookSummary {
   book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@map("book_summaries")
+}
+
+// 5. Book Chapters Table
+model BookChapter {
+  id             Int      @id @default(autoincrement())
+  bookId         Int      @map("book_id")
+  chapterNumber  Int      @map("chapter_number")
+  chapterTitle   String   @map("chapter_title")
+  chapterSummary String   @map("chapter_summary") @db.LongText
+  audioUrl       String?  @map("audio_url")
+  audioDuration  Int      @default(0) @map("audio_duration") // seconds
+  displayOrder   Int      @default(0) @map("display_order")
+  createdAt      DateTime @default(now()) @map("created_at")
+  updatedAt      DateTime @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  book Book @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@index([bookId])
+  @@map("book_chapters")
 }
