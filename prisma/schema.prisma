@@ -45,6 +45,13 @@ enum OrderStatus {
   CANCELLED
 }
 
+enum SettingType {
+  STRING
+  NUMBER
+  BOOLEAN
+  JSON
+}
+
 // 1. Users Table
 model User {
   id                    String             @id @default(uuid())
@@ -335,4 +342,16 @@ model AdminActivityLog {
 
   @@index([adminId])
   @@map("admin_activity_logs")
+}
+
+// 13. System Settings Table
+model SystemSetting {
+  id           Int         @id @default(autoincrement())
+  settingKey   String      @unique @map("setting_key")
+  settingValue String      @map("setting_value") @db.Text
+  settingType  SettingType @map("setting_type")
+  description  String?     @db.Text
+  updatedAt    DateTime    @updatedAt @map("updated_at")
+
+  @@map("system_settings")
 }
