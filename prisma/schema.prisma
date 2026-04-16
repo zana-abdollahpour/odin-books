@@ -38,6 +38,13 @@ enum PaymentStatus {
   REFUNDED
 }
 
+enum OrderStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  CANCELLED
+}
+
 // 1. Users Table
 model User {
   id                    String             @id @default(uuid())
@@ -64,7 +71,7 @@ model User {
   favorites           UserFavorite[]
   readingHistory      UserReadingHistory[]
   paymentTransactions PaymentTransaction[]
-  // subscriptionsOrders SubscriptionOrder[]
+  subscriptionsOrders SubscriptionOrder[]
   // adminActivityLogs   AdminActivityLog[]
 
   @@map("users")
@@ -280,4 +287,32 @@ model PaymentTransaction {
 
   @@index([userId])
   @@map("payment_transactions")
+}
+
+// 11. Subscription Orders Table (Bank Transfer)
+model SubscriptionOrder {
+  id                   Int         @id @default(autoincrement())
+  userId               String      @map("user_id")
+  planType             PlanType    @map("plan_type")
+  amount               Decimal     @db.Decimal(10, 2)
+  currency             String      @default("USD")
+  paymentMethod        String      @default("BANK_TRANSFER") @map("payment_method")
+  paymentProofUrl      String?     @map("payment_proof_url") // Screenshot/receipt upload
+  transactionReference String?     @map("transaction_reference") // User-provided reference
+  orderStatus          OrderStatus @default(PENDING) @map("order_status")
+  approvedBy           String?     @map("approved_by") // Admin ID who approved
+  approvedAt           DateTime?   @map("approved_at")
+  rejectedReason       String?     @map("rejected_reason") @db.Text
+  notes                String?     @db.Text // Admin notes
+  createdAt            DateTime    @default(now()) @map("created_at")
+  updatedAt            DateTime    @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([orderStatus])
+  @@map("subscription_orders")
 }
