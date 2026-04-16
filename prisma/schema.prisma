@@ -46,7 +46,7 @@ model User {
   /**
    * Relations
    */
-  // booksCreated        Book[]               @relation("BooksCreatedByUser")
+  booksCreated Book[] @relation("BooksCreatedByUser")
   // reviews             BookReview[]
   // favorites           UserFavorite[]
   // readingHistory      UserReadingHistory[]
@@ -72,7 +72,52 @@ model Category {
   /**
    * Relations
    */
-  // books Book[]
+  books Book[]
 
   @@map("categories")
+}
+
+// 3. Books Table
+model Book {
+  id                 Int      @id @default(autoincrement())
+  title              String
+  slug               String   @unique
+  author             String
+  categoryId         Int      @map("category_id")
+  description        String?  @db.Text
+  coverImageUrl      String?  @map("cover_image_url")
+  originalPdfUrl     String?  @map("original_pdf_url")
+  originalPdfPath    String?  @map("original_pdf_path")
+  publicationYear    Int?     @map("publication_year")
+  isbn               String?
+  readingTimeMinutes Int      @default(15) @map("reading_time_minutes")
+  totalAudioDuration Int      @default(0) @map("total_audio_duration") // seconds
+  averageRating      Decimal  @default(0.00) @map("average_rating") @db.Decimal(3, 2)
+  totalReviews       Int      @default(0) @map("total_reviews")
+  viewCount          Int      @default(0) @map("view_count")
+  isFeatured         Boolean  @default(false) @map("is_featured")
+  isPublished        Boolean  @default(false) @map("is_published")
+  summaryGenerated   Boolean  @default(false) @map("summary_generated")
+  audioGenerated     Boolean  @default(false) @map("audio_generated")
+  createdById        String   @map("created_by")
+  createdAt          DateTime @default(now()) @map("created_at")
+  updatedAt          DateTime @updatedAt @map("updated_at")
+
+  /**
+   * Relations
+   */
+  category  Category @relation(fields: [categoryId], references: [id])
+  createdBy User     @relation("BooksCreatedByUser", fields: [createdById], references: [id])
+  // summary        BookSummary?
+  // chapters       BookChapter[]
+  // reviews        BookReview[]
+  // favorites      UserFavorite[]
+  // readingHistory UserReadingHistory[]
+  // user      User?    @relation(fields: [userId], references: [id])
+  userId    String?
+
+  @@index([categoryId])
+  @@index([createdById])
+  @@index([slug])
+  @@map("books")
 }
