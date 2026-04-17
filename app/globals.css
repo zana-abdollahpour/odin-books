@@ -64,7 +64,7 @@
 }
 
 .premium-badge {
-  @apply inline-flex items-center rounded-full bg-[linear-gradient(to_right,var(--color-yellow-400),var(--color-yellow-600))] px-2 py-1 text-xs font-semibold text-white;
+  @apply inline-flex items-center rounded-full bg-linear-to-r from-yellow-400 to-yellow-600 px-2 py-1 text-xs font-semibold text-white;
 }
 
 .text-balance {
