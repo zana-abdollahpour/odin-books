@@ -2,13 +2,20 @@ import Link from "next/link";
 
 import { cn } from "@/utils/tailwind";
 
+type OdinBooksLogoProps = Omit<React.ComponentProps<typeof Link>, "href"> & {
+  href?: string;
+  text?: string;
+};
+
 export function OdinBooksLogo({
   className,
+  href,
+  text = "OdinBooks",
   ...props
-}: Omit<React.ComponentProps<typeof Link>, "href">) {
+}: OdinBooksLogoProps) {
   return (
     <Link
-      href="/"
+      href={href || "/"}
       className={cn("flex items-center space-x-2 text-[1.25rem]", className)}
       {...props}
     >
@@ -27,7 +34,7 @@ export function OdinBooksLogo({
             "bg-linear-to-r from-indigo-600 to-purple-600",
           )}
         >
-          OdinBooks
+          {text}
         </span>
       </div>
     </Link>
