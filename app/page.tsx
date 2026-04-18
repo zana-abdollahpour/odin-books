@@ -203,12 +203,7 @@ export default function HomePage() {
       {/* Footer */}
       <footer className="bg-gray-900 py-16 text-gray-400">
         <div className="container mx-auto px-4 text-center">
-          <div className="mb-6 flex items-center justify-center space-x-3">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-r from-indigo-600 to-purple-600">
-              <span className="text-xl font-bold text-white">B</span>
-            </div>
-            <span className="text-2xl font-bold text-white">BookWise</span>
-          </div>
+          <OdinBooksLogo className="mx-auto w-fit" />
           <p className="mb-8 text-lg">
             Learn from the world&apos;s best books in just 15 minutes.
           </p>
