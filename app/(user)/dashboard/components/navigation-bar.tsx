@@ -4,10 +4,20 @@ import { User } from "../types";
 
 interface NavigationBarProps {
   user: User;
-  onSignOut: () => void;
 }
 
-export function NavigationBar({ user, onSignOut }: NavigationBarProps) {
+export function NavigationBar({ user }: NavigationBarProps) {
+  const handleSignOut = async () => {
+    try {
+      const response = await fetch("/api/auth/signout", { method: "POST" });
+      if (response.ok) {
+        window.location.href = "/";
+      }
+    } catch (error) {
+      console.error("Sign out error", error);
+    }
+  };
+
   return (
     <nav className="sticky top-0 z-50 border-b border-gray-200 bg-white shadow-sm">
       <div className="mx-auto max-w-7xl px-4">
@@ -54,7 +64,7 @@ export function NavigationBar({ user, onSignOut }: NavigationBarProps) {
               <p className="text-xs text-gray-600">{user.email}</p>
             </div>
             <button
-              onClick={onSignOut}
+              onClick={handleSignOut}
               className="rounded-lg border border-gray-300 px-4 py-2 text-sm font-semibold text-gray-700 transition-colors hover:bg-gray-50 hover:text-gray-900"
             >
               Sign Out

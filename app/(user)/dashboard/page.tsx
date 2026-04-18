@@ -22,18 +22,8 @@ export default function DashboardPage() {
   const { user, loading } = useUserProfile();
   const { orders } = useOrders();
 
-  const handleSignOut = async () => {
-    try {
-      const response = await fetch("/api/auth/signout", { method: "POST" });
-      if (response.ok) {
-        window.location.href = "/";
-      }
-    } catch (error) {
-      console.error("Sign out error", error);
-    }
-  };
-
   if (loading) return <LoadingSpinner />;
+
   if (!user) {
     router.push("/login");
     return null;
@@ -44,7 +34,7 @@ export default function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <NavigationBar user={user} onSignOut={handleSignOut} />
+      <NavigationBar user={user} />
 
       <div className="mx-auto max-w-7xl px-4 py-12">
         <div className="mb-8">
