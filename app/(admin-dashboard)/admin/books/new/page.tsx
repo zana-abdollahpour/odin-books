@@ -217,7 +217,7 @@ export default function AddNewBookPage() {
               if (data.completed) {
                 setGeneratingSummary(false);
                 toast.success("Summary generated successfully");
-                // Refreah book data
+                // Refresh book data
                 window.location.reload();
                 break;
               }
