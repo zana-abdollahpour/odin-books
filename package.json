@@ -14,6 +14,7 @@
   "dependencies": {
     "@auth/prisma-adapter": "^2.11.1",
     "@prisma/client": "^6.19.0",
+    "@tanstack/react-query": "^5.99.0",
     "bcryptjs": "^3.0.3",
     "formidable": "^3.5.4",
     "ky": "^2.0.1",
@@ -30,6 +31,7 @@
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "@tanstack/react-query-devtools": "^5.99.0",
     "@types/bcryptjs": "^2.4.6",
     "@types/formidable": "^3.5.1",
     "@types/node": "^20",

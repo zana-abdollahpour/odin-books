@@ -1,3 +1,4 @@
+import ReactQueryProvider from "./react-query-provider";
 import SessionProvider from "./session-provider";
 import ToastProvider from "./toast-provider";
 
@@ -8,7 +9,7 @@ export default function Providers({ children }: ProvidersProps) {
   return (
     <SessionProvider>
       <ToastProvider />
-      {children}
+      <ReactQueryProvider>{children}</ReactQueryProvider>
     </SessionProvider>
   );
 }
