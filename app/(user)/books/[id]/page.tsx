@@ -6,6 +6,8 @@ import Image from "next/image";
 import toast from "react-hot-toast";
 import { useRouter } from "next/navigation";
 
+import { OdinBooksLogo } from "@/components/common/odin-books-logo";
+
 interface Book {
   id: number;
   title: string;
@@ -331,14 +333,7 @@ export default function BookDetailsPage({
         <div className="mx-auto max-w-7xl px-4">
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center space-x-8">
-              <Link href="/" className="flex items-center space-x-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-r from-indigo-600 to-purple-600">
-                  <span className="text-xl font-bold text-white">B</span>
-                </div>
-                <span className="text-xl font-bold text-gray-900">
-                  BookWise
-                </span>
-              </Link>
+              <OdinBooksLogo className="flex items-center space-x-2" />
               <div className="hidden items-center space-x-6 md:flex">
                 <Link
                   href="/dashboard"
@@ -551,14 +546,17 @@ export default function BookDetailsPage({
                   </div>
 
                   <div className="space-y-2">
-                    <input
-                      type="range"
-                      min="0"
-                      max={duration || 0}
-                      value={currentTime}
-                      onChange={handleSeek}
-                      className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-white/30"
-                    />
+                    <label>
+                      <span className="hidden">seek</span>
+                      <input
+                        type="range"
+                        min="0"
+                        max={duration || 0}
+                        value={currentTime}
+                        onChange={handleSeek}
+                        className="h-2 w-full cursor-pointer appearance-none rounded-lg bg-white/30"
+                      />
+                    </label>
                     <div className="flex justify-between text-sm text-white/80">
                       <span>{formatTime(currentTime)}</span>
                       <span>{formatTime(duration)}</span>

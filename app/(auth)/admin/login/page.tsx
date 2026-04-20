@@ -82,7 +82,7 @@ export default function AdminLoginPage() {
                   setFormData({ ...formData, email: e.target.value })
                 }
                 className="w-full rounded-lg border border-gray-600 bg-gray-700 px-4 py-3 text-white placeholder-gray-400 transition-all outline-none focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                placeholder="admin@bookwise.com"
+                placeholder="admin@odinbooks.com"
               />
             </div>
 

@@ -7,6 +7,8 @@ import { useState, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { signIn } from "next-auth/react";
 
+import { OdinBooksLogo } from "@/components/common/odin-books-logo";
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -49,14 +51,7 @@ function LoginForm() {
     <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-indigo-50 via-white to-purple-50 px-4 py-12">
       <div className="w-full max-w-md">
         <div className="mb-8 text-center">
-          <Link href="/" className="inline-flex items-center space-x-2">
-            <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-linear-to-r from-indigo-600 to-purple-600 shadow-lg">
-              <span className="text-2xl font-bold text-white">B</span>
-            </div>
-            <span className="bg-linear-to-r from-indigo-600 to-purple-600 bg-clip-text text-3xl font-bold text-transparent">
-              BookWise
-            </span>
-          </Link>
+          <OdinBooksLogo className="inline-flex items-center space-x-2" />
           <h1 className="mt-6 text-3xl font-bold text-gray-900">
             Welcome back
           </h1>

@@ -198,11 +198,11 @@ function CheckoutContent() {
                 <div className="space-y-3 rounded-lg bg-linear-to-r from-indigo-600 to-purple-600 p-6 text-white">
                   <div className="flex justify-between">
                     <span className="font-semibold">Bank Name:</span>
-                    <span>BookWise International Bank</span>
+                    <span>OdinBooks International Bank</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="font-semibold">Account Name:</span>
-                    <span>BookWise LLC</span>
+                    <span>OdinBooks LLC</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="font-semibold">Account Number:</span>

@@ -6,6 +6,8 @@ import Link from "next/link";
 import Image from "next/image";
 import toast from "react-hot-toast";
 
+import { OdinBooksLogo } from "@/components/common/odin-books-logo";
+
 interface Favorite {
   id: number;
   bookId: number;
@@ -139,14 +141,7 @@ export default function FavoritesPage() {
         <div className="mx-auto max-w-7xl px-4">
           <div className="flex h-16 items-center justify-between">
             <div className="flex items-center space-x-8">
-              <Link href="/" className="flex items-center space-x-2">
-                <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-linear-to-r from-indigo-600 to-purple-600">
-                  <span className="text-xl font-bold text-white">B</span>
-                </div>
-                <span className="text-xl font-bold text-gray-900">
-                  BookWise
-                </span>
-              </Link>
+              <OdinBooksLogo className="flex items-center space-x-2" />
               <div className="hidden items-center space-x-6 md:flex">
                 <Link
                   href="/dashboard"
