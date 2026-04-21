@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-import { User } from "../types";
+import { User } from "../_types";
 
 interface UpgradePromptProps {
   user: User;

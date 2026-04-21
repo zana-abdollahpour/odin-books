@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 
-import { SubscriptionOrder } from "../types";
+import { SubscriptionOrder } from "../_types";
 
 export function useOrders() {
   const [orders, setOrders] = useState<SubscriptionOrder[]>([]);

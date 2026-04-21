@@ -1,7 +1,7 @@
 import Link from "next/link";
 
-import { getTierColor } from "../helpers";
-import type { TierBenefits, User } from "../types";
+import { getTierColor } from "../_helpers";
+import type { TierBenefits, User } from "../_types";
 
 interface SubscriptionCardProps {
   user: User;

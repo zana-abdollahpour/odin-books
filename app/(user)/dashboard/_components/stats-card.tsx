@@ -1,5 +1,5 @@
-import { formatListenTime } from "../helpers";
-import type { User } from "../types";
+import { formatListenTime } from "../_helpers";
+import type { User } from "../_types";
 
 interface StatsCardProps {
   user: User;

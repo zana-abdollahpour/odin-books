@@ -1,7 +1,7 @@
 import Link from "next/link";
 
 import { OdinBooksLogo } from "@/components/common/odin-books-logo";
-import type { User } from "../types";
+import type { User } from "../_types";
 
 interface NavigationBarProps {
   user: User;

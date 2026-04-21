@@ -2,20 +2,20 @@
 
 import { useRouter } from "next/navigation";
 
-import { getTierBenefits } from "./helpers";
+import { getTierBenefits } from "./_helpers";
 
-import { useUserProfile } from "./hooks/use-user-profile";
-import { useOrders } from "./hooks/use-orders";
+import { useUserProfile } from "./_hooks/use-user-profile";
+import { useOrders } from "./_hooks/use-orders";
 
-import { LoadingSpinner } from "./components/loading-spinner";
-import { NavigationBar } from "./components/navigation-bar";
-import { PendingOrderAlert } from "./components/pending-order-alert";
-import { SubscriptionCard } from "./components/subscription-card";
-import { PlanBenefits } from "./components/plan-benefits";
-import { UpgradePrompt } from "./components/upgrade-prompt";
-import { OrdersHistory } from "./components/orders-history";
-import { QuickActions } from "./components/quick-actions";
-import { StatsCard } from "./components/stats-card";
+import { LoadingSpinner } from "./_components/loading-spinner";
+import { NavigationBar } from "./_components/navigation-bar";
+import { PendingOrderAlert } from "./_components/pending-order-alert";
+import { SubscriptionCard } from "./_components/subscription-card";
+import { PlanBenefits } from "./_components/plan-benefits";
+import { UpgradePrompt } from "./_components/upgrade-prompt";
+import { OrdersHistory } from "./_components/orders-history";
+import { QuickActions } from "./_components/quick-actions";
+import { StatsCard } from "./_components/stats-card";
 
 export default function DashboardPage() {
   const router = useRouter();

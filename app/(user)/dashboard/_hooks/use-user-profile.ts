@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 
-import { User } from "../types";
+import { User } from "../_types";
 
 export function useUserProfile() {
   const [user, setUser] = useState<User | null>(null);

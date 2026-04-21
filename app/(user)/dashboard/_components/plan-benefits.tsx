@@ -1,4 +1,4 @@
-import type { TierBenefits } from "../types";
+import type { TierBenefits } from "../_types";
 
 interface PlanBenefitsProps {
   benefits: TierBenefits;

@@ -1,4 +1,4 @@
-import { SubscriptionOrder } from "../types";
+import { SubscriptionOrder } from "../_types";
 
 interface PendingOrderAlertProps {
   pendingOrder: SubscriptionOrder | undefined;
