@@ -1,0 +1,45 @@
+"use client";
+
+import { cn } from "@/utils/tailwind";
+
+interface FormTextareaProps {
+  label: string;
+  name: string;
+  value: string;
+  onChange: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  rows?: number;
+  placeholder?: string;
+  error?: string;
+  className?: string;
+}
+
+export function FormTextarea({
+  label,
+  name,
+  value,
+  onChange,
+  rows = 3,
+  placeholder = "",
+  error,
+  className,
+}: FormTextareaProps) {
+  return (
+    <div className={cn("", className)}>
+      <label className="mb-2 block text-sm font-medium text-gray-700">
+        {label}
+      </label>
+      <textarea
+        name={name}
+        value={value}
+        onChange={onChange}
+        rows={rows}
+        placeholder={placeholder}
+        className={cn(
+          "w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500",
+          error && "border-red-500 focus:ring-red-500"
+        )}
+      />
+      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+    </div>
+  );
+}
