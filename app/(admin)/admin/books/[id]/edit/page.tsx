@@ -1,30 +1,23 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter, useParams } from "next/navigation";
 import toast from "react-hot-toast";
-import Image from "next/image";
 
-interface Category {
-  id: number;
-  name: string;
-}
+import { LoadingSpinner } from "./_components/loading-spinner";
+import { EditPageHeader } from "./_components/edit-page-header";
+import { ErrorAlert } from "./_components/error-alert";
+import { BookInformationSection } from "./_components/book-information-section-edit";
+import { PublishingOptionsSection } from "./_components/publishing-options-section-edit";
+import { FormActionButtons } from "./_components/form-action-buttons";
+import { AISummarySection } from "./_components/ai-summary-section";
+import { AudioGenerationSection } from "./_components/audio-generation-section";
 
-interface Book {
-  id: number;
-  title: string;
-  author: string;
-  categoryId: number;
-  description: string;
-  publicationYear: number | null;
-  isbn: string | null;
-  coverImageUrl: string | null;
-  originalPdfUrl: string | null;
-  isFeatured: boolean;
-  isPublished: boolean;
-  summaryGenerated: boolean;
-  audioGenerated: boolean;
-}
+import type {
+  Category,
+  Book,
+  EditBookFormData,
+} from "./_components/edit-book-types";
 
 export default function EditBookPage() {
   const router = useRouter();
@@ -32,6 +25,7 @@ export default function EditBookPage() {
   const bookId = params.id as string;
 
   const [loading, setLoading] = useState(false);
+  const [initialLoading, setInitialLoading] = useState(true);
   const [categories, setCategories] = useState<Category[]>([]);
   const [book, setBook] = useState<Book | null>(null);
 
@@ -40,7 +34,7 @@ export default function EditBookPage() {
   const [summaryProgress, setSummaryProgress] = useState("");
   const [audioProgress, setAudioProgress] = useState("");
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<EditBookFormData>({
     title: "",
     author: "",
     categoryId: "",
@@ -53,13 +47,14 @@ export default function EditBookPage() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  /// Fetch Book and Categories
   useEffect(() => {
     async function fetchData() {
       try {
-        // Fetch book
+        const [bookResponse, categoriesResponse] = await Promise.all([
+          fetch(`/api/admin/books/${bookId}`),
+          fetch("/api/admin/categories"),
+        ]);
 
-        const bookResponse = await fetch(`/api/admin/books/${bookId}`);
         if (bookResponse.ok) {
           const bookData = await bookResponse.json();
           setBook(bookData);
@@ -75,17 +70,18 @@ export default function EditBookPage() {
           });
         }
 
-        // Fetch Categories
-        const categoriesResponse = await fetch("/api/admin/categories");
         if (categoriesResponse.ok) {
           const categoriesData = await categoriesResponse.json();
           setCategories(categoriesData);
         }
-        setLoading(false);
       } catch (error) {
         console.error("Failed to fetch data:", error);
+        toast.error("Failed to load book data");
+      } finally {
+        setInitialLoading(false);
       }
     }
+
     fetchData();
   }, [bookId]);
 
@@ -115,9 +111,7 @@ export default function EditBookPage() {
     try {
       const response = await fetch(`/api/admin/books/${bookId}`, {
         method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
           categoryId: parseInt(formData.categoryId),
@@ -133,20 +127,21 @@ export default function EditBookPage() {
         if (data.errors) {
           setErrors(data.errors);
         } else {
-          setErrors({ general: data.error || "Filed to update book" });
+          setErrors({ general: data.error || "Failed to update book" });
         }
         setLoading(false);
         return;
       }
+
       toast.success("Book updated successfully");
       router.push("/admin/books");
     } catch (err) {
       setErrors({ general: "An error occurred while updating the book" });
       console.error(err);
+      setLoading(false);
     }
   };
 
-  /// Function for generate book summary by chatgpt api
   const handleGenerateSummary = async () => {
     setGeneratingSummary(true);
     setSummaryProgress("Extracting text from PDF...");
@@ -154,9 +149,7 @@ export default function EditBookPage() {
     try {
       const response = await fetch("/api/admin/books/generate-summary", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bookId: parseInt(bookId) }),
       });
 
@@ -179,7 +172,6 @@ export default function EditBookPage() {
               if (data.completed) {
                 setGeneratingSummary(false);
                 toast.success("Summary generated successfully");
-                // Refresh book data
                 window.location.reload();
                 break;
               }
@@ -195,8 +187,6 @@ export default function EditBookPage() {
     }
   };
 
-  /// Function for generate book summary Audio by chatgpt api
-
   const handleGenerateAudio = async () => {
     setGeneratingAudio(true);
     setAudioProgress("Generating audio from summary...");
@@ -204,9 +194,7 @@ export default function EditBookPage() {
     try {
       const response = await fetch("/api/admin/books/generate-audio", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ bookId: parseInt(bookId) }),
       });
 
@@ -229,7 +217,6 @@ export default function EditBookPage() {
               if (data.completed) {
                 setGeneratingAudio(false);
                 toast.success("Audio generated successfully");
-                // Refresh book data
                 window.location.reload();
                 break;
               }
@@ -241,301 +228,68 @@ export default function EditBookPage() {
       setGeneratingAudio(false);
       setAudioProgress("");
       console.error(err);
-      toast.error("Failed to generate Audio");
+      toast.error("Failed to generate audio");
     }
   };
+
+  if (initialLoading) {
+    return <LoadingSpinner size="lg" className="min-h-screen" />;
+  }
 
   if (!book) {
     return (
       <div className="flex min-h-screen items-center justify-center">
-        <div className="text-xl">Book not found</div>
+        <div className="text-center">
+          <div className="mb-4 text-6xl">📖</div>
+          <h2 className="mb-2 text-2xl font-bold text-gray-900">
+            Book Not Found
+          </h2>
+          <p className="text-gray-600">
+            The book you&apos;re looking for doesn&apos;t exist.
+          </p>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Edit Book</h1>
-        <p className="mt-2 text-gray-600">
-          Update Book details and manage content
-        </p>
-      </div>
+    <div className="mx-auto max-w-5xl p-4">
+      <EditPageHeader
+        title="Edit Book"
+        description="Update book details and manage content"
+      />
 
-      <div>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {errors.general && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-              {errors.general}
-            </div>
-          )}
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <ErrorAlert message={errors.general} />
 
-          {/* Book Information */}
-          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold text-gray-900">
-              📚 Book Information
-            </h2>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Title *
-                  </label>
-                  <input
-                    type="text"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleChange}
-                    required
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Enter book title"
-                  />
-                </div>
+        <BookInformationSection
+          formData={formData}
+          categories={categories}
+          coverImageUrl={book.coverImageUrl}
+          bookTitle={book.title}
+          onFormChange={handleChange}
+          errors={errors}
+        />
 
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Author *
-                  </label>
-                  <input
-                    type="text"
-                    name="author"
-                    value={formData.author}
-                    onChange={handleChange}
-                    required
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Enter author name"
-                  />
-                </div>
-              </div>
+        <PublishingOptionsSection formData={formData} onChange={handleChange} />
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Category *
-                </label>
-                <select
-                  title="categoryId"
-                  name="categoryId"
-                  value={formData.categoryId}
-                  onChange={handleChange}
-                  required
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="">Select a category</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
+        <FormActionButtons onCancel={() => router.back()} isLoading={loading} />
+      </form>
 
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Description *
-                </label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  required
-                  rows={4}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                  placeholder="Enter book description"
-                />
-              </div>
+      <AISummarySection
+        summaryGenerated={book.summaryGenerated}
+        isGenerating={generatingSummary}
+        progress={summaryProgress}
+        onGenerate={handleGenerateSummary}
+      />
 
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Publication Year
-                  </label>
-                  <input
-                    type="number"
-                    name="publicationYear"
-                    value={formData.publicationYear}
-                    onChange={handleChange}
-                    min="1900"
-                    max={new Date().getFullYear()}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2"
-                    placeholder="2024"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    ISBN
-                  </label>
-                  <input
-                    type="text"
-                    name="isbn"
-                    value={formData.isbn}
-                    onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2"
-                    placeholder="978-0-123456-78-9"
-                  />
-                </div>
-              </div>
-
-              {book?.coverImageUrl && (
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Current Cover Image
-                  </label>
-                  <Image
-                    src={book.coverImageUrl}
-                    alt={book.title}
-                    className="h-48 w-32 rounded-lg border object-cover"
-                    unoptimized
-                  />
-                </div>
-              )}
-            </div>
-          </div>
-
-          {/* Publishing Options */}
-          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold text-gray-900">
-              🚀 Publishing Options
-            </h2>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-3">
-                <input
-                  type="checkbox"
-                  id="isFeatured"
-                  name="isFeatured"
-                  checked={formData.isFeatured}
-                  onChange={handleChange}
-                  className="h-4 w-4 text-indigo-600"
-                />
-                <label
-                  htmlFor="isFeatured"
-                  className="text-sm font-medium text-gray-700"
-                >
-                  Featured Book (Show on homepage)
-                </label>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                <input
-                  type="checkbox"
-                  id="isPublished"
-                  name="isPublished"
-                  checked={formData.isPublished}
-                  onChange={handleChange}
-                  className="h-4 w-4 text-indigo-600"
-                />
-                <label
-                  htmlFor="isPublished"
-                  className="text-sm font-medium text-gray-700"
-                >
-                  Publish Book (Make visible to users)
-                </label>
-              </div>
-
-              <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-                <p className="text-sm text-yellow-800">
-                  💡 Keep unpublished while generating summary and audio
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end space-x-4">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 hover:bg-gray-50"
-              disabled={loading}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-lg bg-linear-to-r from-indigo-600 to-purple-600 px-6 py-3 font-semibold text-white hover:shadow-lg disabled:opacity-50"
-              disabled={loading}
-            >
-              {loading ? "Saving..." : "Save Changes"}
-            </button>
-          </div>
-        </form>
-
-        {/* AI Summary Generation */}
-
-        <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-xl font-bold text-gray-900">
-            🤖 AI Summary Generation
-          </h2>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600">
-                  {book.summaryGenerated
-                    ? "Summary Already Generated"
-                    : "Generate AI-Powered summary from PDF"}
-                </p>
-              </div>
-
-              <button
-                onClick={handleGenerateSummary}
-                disabled={generatingSummary}
-                className="rounded-lg bg-linear-to-r from-green-600 to-emerald-600 px-6 py-3 font-semibold text-white hover:shadow-lg disabled:opacity-50"
-              >
-                {generatingSummary
-                  ? "Generating..."
-                  : book.summaryGenerated
-                    ? "Regenerating Summary"
-                    : "Generate Summary"}
-              </button>
-            </div>
-
-            {summaryProgress && (
-              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                <p className="text-sm text-blue-800">{summaryProgress}</p>
-              </div>
-            )}
-          </div>
-        </div>
-
-        {/* Audio Generation */}
-
-        <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-xl font-bold text-gray-900">
-            🎧 Audio Generation
-          </h2>
-          <div className="space-y-4">
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-gray-600">
-                  {book.audioGenerated
-                    ? "Audio Already generated"
-                    : book.summaryGenerated
-                      ? "Generate audio from summary"
-                      : " Please generate summary first"}
-                </p>
-              </div>
-
-              <button
-                onClick={handleGenerateAudio}
-                disabled={generatingAudio || !book.summaryGenerated}
-                className="rounded-lg bg-linear-to-r from-purple-600 to-pink-600 px-6 py-3 font-semibold text-white hover:shadow-lg disabled:opacity-50"
-              >
-                {generatingAudio
-                  ? "Generating..."
-                  : book.audioGenerated
-                    ? "Regenerate Audio"
-                    : "🎧 Generate Audio"}
-              </button>
-            </div>
-
-            {audioProgress && (
-              <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
-                <p className="text-sm text-purple-800">{audioProgress}</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+      <AudioGenerationSection
+        summaryGenerated={book.summaryGenerated}
+        audioGenerated={book.audioGenerated}
+        isGenerating={generatingAudio}
+        progress={audioProgress}
+        onGenerate={handleGenerateAudio}
+      />
     </div>
   );
 }
