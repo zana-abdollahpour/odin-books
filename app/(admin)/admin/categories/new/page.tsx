@@ -1,13 +1,20 @@
 "use client";
 
-import React, { useState } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
+
+import { NewCategoryPageHeader } from "./_components/new-category-page-header";
+import { ErrorAlert } from "./_components/error-alert";
+import { CategoryInformationSection } from "./_components/category-information-section";
+import { FormActionButtons } from "./_components/form-action-buttons";
+
+import type { NewCategoryFormData } from "./_components/new-category-types";
 
 export default function NewCategoryPage() {
   const router = useRouter();
   const [saving, setSaving] = useState(false);
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<NewCategoryFormData>({
     name: "",
     description: "",
     icon: "",
@@ -32,6 +39,10 @@ export default function NewCategoryPage() {
             ? parseInt(value) || 0
             : value,
     }));
+
+    if (errors[name]) {
+      setErrors((prev) => ({ ...prev, [name]: "" }));
+    }
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -42,9 +53,7 @@ export default function NewCategoryPage() {
     try {
       const response = await fetch("/api/admin/categories", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           ...formData,
           description: formData.description || null,
@@ -63,6 +72,7 @@ export default function NewCategoryPage() {
         setSaving(false);
         return;
       }
+
       toast.success("Category created successfully!");
       router.push("/admin/categories");
     } catch (err) {
@@ -74,144 +84,19 @@ export default function NewCategoryPage() {
   };
 
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Add New Category</h1>
-        <p className="mt-2 text-gray-600">Create a new book category</p>
-      </div>
+    <div className="mx-auto max-w-3xl p-4">
+      <NewCategoryPageHeader />
 
       <form onSubmit={handleSubmit} className="space-y-6">
-        {errors.general && (
-          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-            {errors.general}
-          </div>
-        )}
+        <ErrorAlert message={errors.general} />
 
-        {/* Category Information */}
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-          <h2 className="mb-4 text-xl font-bold text-gray-900">
-            Category Information
-          </h2>
-          <div className="space-y-4">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Name *
-              </label>
-              <input
-                type="text"
-                name="name"
-                value={formData.name}
-                onChange={handleChange}
-                required
-                placeholder="e.g., Business, Self-Help, Technology"
-                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-              />
-              {errors.name && (
-                <p className="mt-1 text-sm text-red-600">{errors.name}</p>
-              )}
-            </div>
+        <CategoryInformationSection
+          formData={formData}
+          onChange={handleChange}
+          errors={errors}
+        />
 
-            <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Description
-              </label>
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                rows={3}
-                placeholder="Brief description of this category"
-                className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-              />
-              {errors.description && (
-                <p className="mt-1 text-sm text-red-600">description</p>
-              )}
-            </div>
-
-            <div>
-              <label className="mb-2 block text-sm font-medium text-gray-700">
-                Icon (Emoji or Text)
-              </label>
-              <div className="flex items-center space-x-3">
-                <input
-                  type="text"
-                  name="icon"
-                  value={formData.icon}
-                  onChange={handleChange}
-                  placeholder="📚"
-                  maxLength={10}
-                  className="w-24 rounded-lg border border-gray-300 px-4 py-2 text-center text-2xl focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                />
-                {formData.icon && (
-                  <div className="flex items-center space-x-2">
-                    <span className="text-sm text-gray-600">Preview:</span>
-                    <span className="text-3xl">{formData.icon}</span>
-                  </div>
-                )}
-              </div>
-              <p className="mt-1 text-xs text-gray-500">
-                Enter an emoji or short text (e.g., 📚, 💼, 🧠)
-              </p>
-            </div>
-
-            <div>
-              <label
-                htmlFor="displayOrder"
-                className="mb-2 block text-sm font-medium text-gray-700"
-              >
-                Display Order
-              </label>
-              <input
-                id="displayOrder"
-                type="number"
-                name="displayOrder"
-                value={formData.displayOrder}
-                onChange={handleChange}
-                min="0"
-                className="w-32 rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-              />
-              <p className="mt-1 text-xs text-gray-500">
-                Lower numbers appear first
-              </p>
-            </div>
-
-            <div className="flex items-center space-x-3">
-              <input
-                type="checkbox"
-                id="isActive"
-                name="isActive"
-                checked={formData.isActive}
-                onChange={handleChange}
-                className="h-4 w-4 rounded text-indigo-600 focus:ring-2 focus:ring-indigo-500"
-              />
-              <label
-                htmlFor="isActive"
-                className="text-sm font-medium text-gray-700"
-              >
-                Active (Visible to users)
-              </label>
-            </div>
-          </div>
-        </div>
-
-        {/* Action Buttons */}
-        <div className="flex items-center justify-end space-x-4">
-          <button
-            type="button"
-            onClick={() => router.back()}
-            className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 hover:bg-gray-50"
-            disabled={saving}
-          >
-            Cancel
-          </button>
-          <button
-            type="submit"
-            className="rounded-lg bg-linear-to-r from-indigo-600 to-purple-600 px-6 py-3 font-semibold text-white hover:shadow-lg disabled:opacity-50"
-            disabled={saving}
-          >
-            {saving ? "Creating..." : "Create Category"}
-          </button>
-        </div>
+        <FormActionButtons onCancel={() => router.back()} isLoading={saving} />
       </form>
     </div>
   );
