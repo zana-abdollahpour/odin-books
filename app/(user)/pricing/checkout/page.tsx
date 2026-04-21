@@ -1,14 +1,37 @@
+// app/pricing/checkout/page.tsx
 "use client";
 
-import React, { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, Suspense } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+
 import toast from "react-hot-toast";
-import Image from "next/image";
+
+import { LoadingSpinner } from "./_components/loading-spinner";
+import { CheckoutPageHeader } from "./_components/checkout-page-header";
+import { OrderSummary } from "./_components/order-summary";
+import { BankDetails } from "./_components/bank-details";
+import { PaymentForm } from "./_components/payment-form";
+
+import type {
+  PlanDetails,
+  FormData,
+  PlanType,
+} from "./_components/checkout-types";
+
+const PlanDetailsMap: Record<PlanType, PlanDetails> = {
+  MONTHLY: { name: "Monthly Plan", price: "$9.99/month", amount: 9.99 },
+  YEARLY: { name: "Yearly Plan", price: "$60/year ($5/mo)", amount: 60.0 },
+  LIFETIME: {
+    name: "Lifetime Plan",
+    price: "$129.99 one-time",
+    amount: 129.99,
+  },
+};
 
 function CheckoutContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const planType = searchParams.get("plan");
+  const planType = searchParams.get("plan") as PlanType | null;
 
   const [uploading, setUploading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -16,28 +39,12 @@ function CheckoutContent() {
   const [paymentProofPreview, setPaymentProofPreview] = useState<string | null>(
     null,
   );
-
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<FormData>({
     transactionReference: "",
     notes: "",
   });
 
-  const PlanDetails: Record<
-    string,
-    { name: string; price: string; amount: number }
-  > = {
-    MONTHLY: { name: "Monthly Plan", price: "$9.99/month", amount: 9.99 },
-    YEARLY: { name: "Yearly Plan", price: "$60/year ($5/mo)", amount: 60.0 },
-    LIFETIME: {
-      name: "Lifetime Plan",
-      price: "$129.99 one-time",
-      amount: 129.99,
-    },
-  };
-
-  const selectedPlan = planType
-    ? PlanDetails[planType as keyof typeof PlanDetails]
-    : null;
+  const selectedPlan = planType ? PlanDetailsMap[planType] : null;
 
   useEffect(() => {
     if (!planType || !selectedPlan) {
@@ -49,7 +56,7 @@ function CheckoutContent() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        toast.error("File size must be less then 5MB");
+        toast.error("File size must be less than 5MB");
         return;
       }
 
@@ -67,16 +74,12 @@ function CheckoutContent() {
     }
   };
 
-  const handleChange = (
+  const handleInputChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>,
   ) => {
     const { name, value } = e.target;
     setFormData((prev) => ({ ...prev, [name]: value }));
   };
-
-  if (!selectedPlan) {
-    return null;
-  }
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -108,9 +111,7 @@ function CheckoutContent() {
 
       const orderResponse = await fetch("/api/subscription/orders", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           planType: planType,
           amount: selectedPlan?.amount,
@@ -125,222 +126,54 @@ function CheckoutContent() {
       if (!orderResponse.ok) {
         throw new Error(orderData.error || "Failed to create order");
       }
+
       toast.success(
-        "Payment submitted successfully! Our team will review and active your subscriptions",
+        "Payment submitted successfully! Our team will review and activate your subscription",
       );
       router.push("/dashboard");
     } catch (error) {
       console.error("Checkout error", error);
+      toast.error("Failed to submit payment. Please try again.");
       setSubmitting(false);
       setUploading(false);
     }
   };
 
+  const handleCancel = () => {
+    router.push("/pricing");
+  };
+
+  if (!selectedPlan) {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-gray-50">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gray-50 py-12">
       <div className="mx-auto max-w-4xl px-4">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-gray-900">
-            Complete Your Purchase
-          </h1>
-          <p className="mt-2 text-gray-600">
-            Follow the steps below to upgrade your subscription
-          </p>
-        </div>
+        <CheckoutPageHeader />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
           <div className="lg:col-span-1">
-            <div className="sticky top-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-              <h2 className="mb-4 text-xl font-bold text-gray-900">
-                Order Summary
-              </h2>
-              <div className="mb-6 space-y-3">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Plan</span>
-                  <span className="font-semibold text-gray-900">
-                    {selectedPlan.name}
-                  </span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Price</span>
-                  <span className="font-semibold text-gray-900">
-                    {selectedPlan.price}
-                  </span>
-                </div>
-                <div className="flex justify-between border-t pt-3">
-                  <span className="font-bold text-gray-900">Total</span>
-                  <span className="text-2xl font-bold text-indigo-600">
-                    ${selectedPlan.amount}
-                  </span>
-                </div>
-              </div>
-
-              <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                <p className="mb-2 text-sm font-semibold text-blue-800">
-                  What happens next?
-                </p>
-                <ol className="list-inside list-decimal space-y-1 text-sm text-blue-700">
-                  <li>Complete bank transfer</li>
-                  <li>Upload payment proof</li>
-                  <li>Admin reviews within 24h</li>
-                  <li>Account activated</li>
-                </ol>
-              </div>
-            </div>
+            <OrderSummary selectedPlan={selectedPlan} />
           </div>
 
           <div className="lg:col-span-2">
-            <form onSubmit={handleSubmit} className="space-y-6">
-              <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                <h2 className="mb-4 text-xl font-bold text-gray-900">
-                  Step 1: Bank Transfer Details
-                </h2>
-                <div className="space-y-3 rounded-lg bg-linear-to-r from-indigo-600 to-purple-600 p-6 text-white">
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Bank Name:</span>
-                    <span>OdinBooks International Bank</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Account Name:</span>
-                    <span>OdinBooks LLC</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Account Number:</span>
-                    <span className="font-mono">1234567890</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">Routing Number:</span>
-                    <span className="font-mono">987654321</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span className="font-semibold">SWIFT Code:</span>
-                    <span className="font-mono">BKWSUS33</span>
-                  </div>
-                  <div className="flex justify-between border-t border-white/20 pt-3">
-                    <span className="font-semibold">Amount to Transfer:</span>
-                    <span className="text-2xl font-bold">
-                      ${selectedPlan.amount} USD
-                    </span>
-                  </div>
-                </div>
-                <p className="mt-4 text-sm text-gray-600">
-                  Please make the transfer and keep the receipt/screenshot for
-                  upload in the next step.
-                </p>
-              </div>
+            <BankDetails amount={selectedPlan.amount} />
 
-              <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-                <h2 className="mb-4 text-xl font-bold text-gray-900">
-                  Step 2: Upload Payment Proof
-                </h2>
-
-                <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Payment Screenshot/Receipt *
-                  </label>
-                  <div className="rounded-lg border-2 border-dashed border-gray-300 p-6 text-center transition-colors hover:border-indigo-500">
-                    <input
-                      type="file"
-                      accept="image/*"
-                      onChange={handleFileChange}
-                      className="hidden"
-                      id="payment-proof"
-                      required
-                    />
-                    <label htmlFor="payment-proof" className="cursor-pointer">
-                      {paymentProofPreview ? (
-                        <div>
-                          <Image
-                            src={paymentProofPreview}
-                            alt="Payment proof"
-                            className="mx-auto mb-3 max-h-64 rounded-lg"
-                            unoptimized
-                          />
-                          <p className="text-sm text-gray-600">
-                            Click to change image
-                          </p>
-                        </div>
-                      ) : (
-                        <div>
-                          <svg
-                            className="mx-auto h-12 w-12 text-gray-400"
-                            stroke="currentColor"
-                            fill="none"
-                            viewBox="0 0 48 48"
-                          >
-                            <path
-                              d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
-                              strokeWidth={2}
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                            />
-                          </svg>
-                          <p className="mt-2 text-sm text-gray-600">
-                            Click to upload payment proof
-                          </p>
-                          <p className="text-xs text-gray-500">
-                            PNG, JPG up to 5MB
-                          </p>
-                        </div>
-                      )}
-                    </label>
-                  </div>
-                </div>
-
-                <div className="mb-4">
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Transaction Reference Number
-                  </label>
-                  <input
-                    type="text"
-                    name="transactionReference"
-                    value={formData.transactionReference}
-                    onChange={handleChange}
-                    placeholder="e.g., TXN123456789"
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                  />
-                  <p className="mt-1 text-xs text-gray-500">
-                    Optional: Reference number from your bank transfer
-                  </p>
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Additional Notes
-                  </label>
-                  <textarea
-                    name="notes"
-                    value={formData.notes}
-                    onChange={handleChange}
-                    rows={3}
-                    placeholder="Any additional information..."
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between">
-                <button
-                  type="button"
-                  onClick={() => router.push("/pricing")}
-                  className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 hover:bg-gray-50"
-                  disabled={submitting || uploading}
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={submitting || uploading || !paymentProofFile}
-                  className="rounded-lg bg-linear-to-r from-indigo-600 to-purple-600 px-8 py-3 font-semibold text-white hover:shadow-lg disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {uploading
-                    ? "Uploading..."
-                    : submitting
-                      ? "Submitting"
-                      : "Submit Payment"}
-                </button>
-              </div>
-            </form>
+            <PaymentForm
+              formData={formData}
+              paymentProofPreview={paymentProofPreview}
+              isUploading={uploading}
+              isSubmitting={submitting}
+              onFileChange={handleFileChange}
+              onInputChange={handleInputChange}
+              onSubmit={handleSubmit}
+              onCancel={handleCancel}
+            />
           </div>
         </div>
       </div>
@@ -353,7 +186,7 @@ export default function CheckoutPage() {
     <Suspense
       fallback={
         <div className="flex min-h-screen items-center justify-center bg-gray-50">
-          <div className="text-xl text-gray-600">Loading...</div>
+          <LoadingSpinner size="lg" />
         </div>
       }
     >
