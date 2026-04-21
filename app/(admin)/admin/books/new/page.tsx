@@ -1,14 +1,18 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
-import Image from "next/image";
 
-interface Category {
-  id: number;
-  name: string;
-}
+import { LoadingSpinner } from "./_components/loading-spinner";
+import { PageHeader } from "./_components/page-header";
+import { ErrorAlert } from "./_components/error-alert";
+import { PublishingOptionsSection } from "./_components/publishing-options";
+import { FormActionButtons } from "./_components/form-actions";
+import { AISummarySection } from "./_components/ai-summary";
+import { AudioGenerationSection } from "./_components/audio-generation";
+import { BookInformationSection } from "./_components/book-information";
+import type { Category, BookFormData } from "./_components/book-information";
 
 export default function AddNewBookPage() {
   const router = useRouter();
@@ -23,7 +27,7 @@ export default function AddNewBookPage() {
   const [audioProgress, setAudioProgress] = useState("");
   const [bookId, setBookId] = useState<number | null>(null);
 
-  const [formData, setFormData] = useState({
+  const [formData, setFormData] = useState<BookFormData>({
     title: "",
     author: "",
     categoryId: "",
@@ -37,7 +41,7 @@ export default function AddNewBookPage() {
 
   const [errors, setErrors] = useState<Record<string, string>>({});
 
-  /// Fetch categories
+  // Fetch categories on component mount
   useEffect(() => {
     async function fetchCategories() {
       try {
@@ -45,9 +49,12 @@ export default function AddNewBookPage() {
         if (response.ok) {
           const data = await response.json();
           setCategories(data);
+        } else {
+          console.error("Failed to fetch categories");
         }
       } catch (error) {
-        console.error("Failed to fetch categories", error);
+        console.error("Error fetching categories:", error);
+        toast.error("Failed to load categories");
       }
     }
     fetchCategories();
@@ -66,6 +73,7 @@ export default function AddNewBookPage() {
       [name]: type === "checkbox" ? checked : value,
     }));
 
+    // Clear error for this field when user starts typing
     if (errors[name]) {
       setErrors((prev) => ({ ...prev, [name]: "" }));
     }
@@ -74,6 +82,18 @@ export default function AddNewBookPage() {
   const handleCoverImageChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file size (max 5MB)
+      if (file.size > 5 * 1024 * 1024) {
+        toast.error("Cover image must be less than 5MB");
+        return;
+      }
+
+      // Validate file type
+      if (!file.type.startsWith("image/")) {
+        toast.error("Please upload a valid image file");
+        return;
+      }
+
       setCoverImageFile(file);
       const reader = new FileReader();
       reader.onloadend = () => {
@@ -86,7 +106,46 @@ export default function AddNewBookPage() {
   const handlePdfChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      // Validate file size (max 50MB)
+      if (file.size > 50 * 1024 * 1024) {
+        toast.error("PDF file must be less than 50MB");
+        return;
+      }
+
+      // Validate file type
+      if (file.type !== "application/pdf") {
+        toast.error("Please upload a valid PDF file");
+        return;
+      }
+
       setPdfFile(file);
+    }
+  };
+
+  const uploadFile = async (
+    file: File,
+    type: "cover" | "pdf",
+  ): Promise<string | null> => {
+    const formData = new FormData();
+    formData.append("file", file);
+    formData.append("type", type);
+
+    try {
+      const uploadResponse = await fetch("/api/admin/upload", {
+        method: "POST",
+        body: formData,
+      });
+
+      if (uploadResponse.ok) {
+        const data = await uploadResponse.json();
+        return data.url;
+      } else {
+        const error = await uploadResponse.json();
+        throw new Error(error.message || `Failed to upload ${type}`);
+      }
+    } catch (error) {
+      console.error(`Error uploading ${type}:`, error);
+      throw error;
     }
   };
 
@@ -95,41 +154,55 @@ export default function AddNewBookPage() {
     setLoading(true);
     setErrors({});
 
+    // Validate required fields
+    if (!formData.title) {
+      setErrors((prev) => ({ ...prev, title: "Title is required" }));
+      setLoading(false);
+      return;
+    }
+
+    if (!formData.author) {
+      setErrors((prev) => ({ ...prev, author: "Author is required" }));
+      setLoading(false);
+      return;
+    }
+
+    if (!formData.categoryId) {
+      setErrors((prev) => ({ ...prev, categoryId: "Category is required" }));
+      setLoading(false);
+      return;
+    }
+
+    if (!formData.description) {
+      setErrors((prev) => ({
+        ...prev,
+        description: "Description is required",
+      }));
+      setLoading(false);
+      return;
+    }
+
+    if (!coverImageFile) {
+      toast.error("Please upload a cover image");
+      setLoading(false);
+      return;
+    }
+
+    if (!pdfFile) {
+      toast.error("Please upload a PDF file");
+      setLoading(false);
+      return;
+    }
+
     try {
-      /// Upload Files first
-      let coverImageUrl = "";
-      let pdfUrl = "";
+      // Upload files in parallel
+      const [coverImageUrl, pdfUrl] = await Promise.all([
+        uploadFile(coverImageFile, "cover"),
+        uploadFile(pdfFile, "pdf"),
+      ]);
 
-      if (coverImageFile) {
-        const formData = new FormData();
-        formData.append("file", coverImageFile);
-        formData.append("type", "cover");
-
-        const uploadResponse = await fetch("/api/admin/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        if (uploadResponse.ok) {
-          const data = await uploadResponse.json();
-          coverImageUrl = data.url;
-        }
-      }
-
-      if (pdfFile) {
-        const formData = new FormData();
-        formData.append("file", pdfFile);
-        formData.append("type", "pdf");
-
-        const uploadResponse = await fetch("/api/admin/upload", {
-          method: "POST",
-          body: formData,
-        });
-
-        if (uploadResponse.ok) {
-          const data = await uploadResponse.json();
-          pdfUrl = data.url;
-        }
+      if (!coverImageUrl || !pdfUrl) {
+        throw new Error("Failed to upload files");
       }
 
       // Create book
@@ -147,15 +220,18 @@ export default function AddNewBookPage() {
             ? parseInt(formData.publicationYear)
             : null,
           isbn: formData.isbn || null,
-          tags: formData.tags || null,
-          coverImageUrl: coverImageUrl || null,
-          pdfUrl: pdfUrl || null,
+          tags: formData.tags
+            ? formData.tags.split(",").map((tag) => tag.trim())
+            : null,
+          coverImageUrl: coverImageUrl,
+          pdfUrl: pdfUrl,
           isFeatured: formData.isFeatured,
           isPublished: formData.isPublished,
         }),
       });
 
       const data = await response.json();
+
       if (!response.ok) {
         if (data.errors) {
           setErrors(data.errors);
@@ -165,6 +241,7 @@ export default function AddNewBookPage() {
         setLoading(false);
         return;
       }
+
       // Save book id for summary and audio generation
       setBookId(data.id);
       setLoading(false);
@@ -173,17 +250,25 @@ export default function AddNewBookPage() {
       toast.success(
         "Book created successfully! You can now generate summary and audio",
       );
+
+      // Scroll to AI sections
+      setTimeout(() => {
+        document.getElementById("ai-summary-section")?.scrollIntoView({
+          behavior: "smooth",
+        });
+      }, 100);
     } catch (err) {
-      setErrors({ general: "Failed to create book" });
-      console.error(err);
+      console.error("Error creating book:", err);
+      setErrors({ general: "Failed to create book. Please try again." });
       setLoading(false);
+      toast.error("Failed to create book");
     }
   };
 
-  /// Function for generate book summary by chatgpt api
   const handleGenerateSummary = async () => {
     if (!bookId) {
       toast.error("Please save the book first before generating summary");
+      return;
     }
 
     setGeneratingSummary(true);
@@ -198,46 +283,51 @@ export default function AddNewBookPage() {
         body: JSON.stringify({ bookId }),
       });
 
-      const reader = response.body?.getReader();
+      if (!response.body) {
+        throw new Error("No response body");
+      }
+
+      const reader = response.body.getReader();
       const decoder = new TextDecoder();
 
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
 
-          const chunk = decoder.decode(value);
-          const lines = chunk.split("\n");
+        const chunk = decoder.decode(value);
+        const lines = chunk.split("\n");
 
-          for (const line of lines) {
-            if (line.startsWith("data:")) {
+        for (const line of lines) {
+          if (line.startsWith("data:")) {
+            try {
               const data = JSON.parse(line.slice(6));
               setSummaryProgress(data.message);
 
               if (data.completed) {
                 setGeneratingSummary(false);
-                toast.success("Summary generated successfully");
-                // Refresh book data
-                window.location.reload();
+                toast.success("Summary generated successfully!");
+                setSummaryProgress("");
+                // Optionally refresh or update UI
                 break;
               }
+            } catch (parseError) {
+              console.error("Error parsing SSE data:", parseError);
             }
           }
         }
       }
     } catch (err) {
+      console.error("Error generating summary:", err);
       setGeneratingSummary(false);
       setSummaryProgress("");
-      console.error(err);
-      toast.error("Failed to generate summary");
+      toast.error("Failed to generate summary. Please try again.");
     }
   };
 
-  /// Function for generate book summary Audio by chatgpt api
-
   const handleGenerateAudio = async () => {
     if (!bookId) {
-      toast.error("Please save the book first before generating summary");
+      toast.error("Please save the book first before generating audio");
+      return;
     }
 
     setGeneratingAudio(true);
@@ -252,353 +342,97 @@ export default function AddNewBookPage() {
         body: JSON.stringify({ bookId }),
       });
 
-      const reader = response.body?.getReader();
+      if (!response.body) {
+        throw new Error("No response body");
+      }
+
+      const reader = response.body.getReader();
       const decoder = new TextDecoder();
 
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
 
-          const chunk = decoder.decode(value);
-          const lines = chunk.split("\n");
+        const chunk = decoder.decode(value);
+        const lines = chunk.split("\n");
 
-          for (const line of lines) {
-            if (line.startsWith("data:")) {
+        for (const line of lines) {
+          if (line.startsWith("data:")) {
+            try {
               const data = JSON.parse(line.slice(6));
               setAudioProgress(data.message);
 
               if (data.completed) {
                 setGeneratingAudio(false);
-                toast.success("Audio generated successfully");
-                // Refresh book data
-                window.location.reload();
+                toast.success("Audio generated successfully!");
+                setAudioProgress("");
                 break;
               }
+            } catch (parseError) {
+              console.error("Error parsing SSE data:", parseError);
             }
           }
         }
       }
     } catch (err) {
+      console.error("Error generating audio:", err);
       setGeneratingAudio(false);
       setAudioProgress("");
-      console.error(err);
-      toast.error("Failed to generate Audio");
+      toast.error("Failed to generate audio. Please try again.");
     }
   };
 
+  // Show loading spinner while fetching categories
+  if (categories.length === 0 && !loading) {
+    return <LoadingSpinner size="lg" className="mt-20" />;
+  }
+
   return (
-    <div className="mx-auto max-w-5xl">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-gray-900">Add New Book</h1>
-        <p className="mt-2 text-gray-600">
-          Create a new book entry with AI-generated summary and audio
-        </p>
+    <div className="mx-auto max-w-5xl p-4">
+      <PageHeader
+        title="Add New Book"
+        description="Create a new book entry with AI-generated summary and audio"
+      />
+
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <ErrorAlert message={errors.general} />
+
+        <BookInformationSection
+          formData={formData}
+          categories={categories}
+          coverImagePreview={coverImagePreview}
+          pdfFile={pdfFile}
+          onFormChange={handleChange}
+          onCoverImageChange={handleCoverImageChange}
+          onPdfChange={handlePdfChange}
+          errors={errors}
+        />
+
+        <PublishingOptionsSection formData={formData} onChange={handleChange} />
+
+        <FormActionButtons
+          onCancel={() => router.back()}
+          isLoading={loading}
+          submitLabel="Create Book"
+          loadingLabel="Creating Book..."
+        />
+      </form>
+
+      <div id="ai-summary-section">
+        <AISummarySection
+          bookId={bookId}
+          isGenerating={generatingSummary}
+          progress={summaryProgress}
+          onGenerate={handleGenerateSummary}
+        />
       </div>
 
-      <div>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {errors.general && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-              {errors.general}
-            </div>
-          )}
-
-          {/* Book Information */}
-          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold text-gray-900">
-              📚 Book Information
-            </h2>
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Title *
-                  </label>
-                  <input
-                    type="text"
-                    name="title"
-                    value={formData.title}
-                    onChange={handleChange}
-                    required
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Enter book title"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Author *
-                  </label>
-                  <input
-                    type="text"
-                    name="author"
-                    value={formData.author}
-                    onChange={handleChange}
-                    required
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                    placeholder="Enter author name"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Category *
-                </label>
-                <select
-                  title="categoryId"
-                  name="categoryId"
-                  value={formData.categoryId}
-                  onChange={handleChange}
-                  required
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                >
-                  <option value="">Select a category</option>
-                  {categories.map((category) => (
-                    <option key={category.id} value={category.id}>
-                      {category.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-2 block text-sm font-medium text-gray-700">
-                  Description *
-                </label>
-                <textarea
-                  name="description"
-                  value={formData.description}
-                  onChange={handleChange}
-                  required
-                  rows={4}
-                  className="w-full rounded-lg border border-gray-300 px-4 py-2 focus:border-transparent focus:ring-2 focus:ring-indigo-500"
-                  placeholder="Enter book description"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label
-                    htmlFor="coverInput"
-                    className="mb-2 block text-sm font-medium text-gray-700"
-                  >
-                    Upload Cover Image *
-                  </label>
-                  <input
-                    id="coverInput"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleCoverImageChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2"
-                  />
-                  {coverImagePreview && (
-                    <Image
-                      src={coverImagePreview}
-                      alt="Cover preview"
-                      className="mt-2 h-48 w-32 rounded-lg border object-cover"
-                      unoptimized
-                    />
-                  )}
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="fileInput"
-                    className="mb-2 block text-sm font-medium text-gray-700"
-                  >
-                    Upload PDF File *
-                  </label>
-                  <input
-                    id="fileInput"
-                    type="file"
-                    accept=".pdf"
-                    onChange={handlePdfChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2"
-                  />
-                  {pdfFile && (
-                    <p className="mt-2 text-sm text-green-600">
-                      ✓ {pdfFile.name}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              <div className="grid grid-cols-3 gap-4">
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Publication Year
-                  </label>
-                  <input
-                    type="number"
-                    name="publicationYear"
-                    value={formData.publicationYear}
-                    onChange={handleChange}
-                    min="1900"
-                    max={new Date().getFullYear()}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2"
-                    placeholder="2024"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    ISBN
-                  </label>
-                  <input
-                    type="text"
-                    name="isbn"
-                    value={formData.isbn}
-                    onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2"
-                    placeholder="978-0-123456-78-9"
-                  />
-                </div>
-
-                <div>
-                  <label className="mb-2 block text-sm font-medium text-gray-700">
-                    Tags
-                  </label>
-                  <input
-                    type="text"
-                    name="tags"
-                    value={formData.tags}
-                    onChange={handleChange}
-                    className="w-full rounded-lg border border-gray-300 px-4 py-2"
-                    placeholder="business, finance"
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Publishing Options */}
-          <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold text-gray-900">
-              🚀 Publishing Options
-            </h2>
-            <div className="space-y-4">
-              <div className="flex items-center space-x-3">
-                <input
-                  type="checkbox"
-                  id="isFeatured"
-                  name="isFeatured"
-                  checked={formData.isFeatured}
-                  onChange={handleChange}
-                  className="h-4 w-4 text-indigo-600"
-                />
-                <label
-                  htmlFor="isFeatured"
-                  className="text-sm font-medium text-gray-700"
-                >
-                  Featured Book (Show on homepage)
-                </label>
-              </div>
-
-              <div className="flex items-center space-x-3">
-                <input
-                  type="checkbox"
-                  id="isPublished"
-                  name="isPublished"
-                  checked={formData.isPublished}
-                  onChange={handleChange}
-                  className="h-4 w-4 text-indigo-600"
-                />
-                <label
-                  htmlFor="isPublished"
-                  className="text-sm font-medium text-gray-700"
-                >
-                  Publish Book (Make visible to users)
-                </label>
-              </div>
-
-              <div className="rounded-lg border border-yellow-200 bg-yellow-50 p-4">
-                <p className="text-sm text-yellow-800">
-                  💡 Keep unpublished while generating summary and audio
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* Action Buttons */}
-          <div className="flex items-center justify-end space-x-4">
-            <button
-              type="button"
-              onClick={() => router.back()}
-              className="rounded-lg border border-gray-300 px-6 py-3 font-semibold text-gray-700 hover:bg-gray-50"
-              disabled={loading}
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              className="rounded-lg bg-linear-to-r from-indigo-600 to-purple-600 px-6 py-3 font-semibold text-white hover:shadow-lg disabled:opacity-50"
-              disabled={loading}
-            >
-              {loading ? "Creating..." : "Create Book"}
-            </button>
-          </div>
-        </form>
-
-        {/* AI Summary Generation */}
-        {bookId && (
-          <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold text-gray-900">
-              🤖 AI Summary Generation
-            </h2>
-            <div className="space-y-4">
-              <p className="text-gray-600">
-                Generate AI-powered summary using ChatGPT
-              </p>
-
-              {summaryProgress && (
-                <div className="rounded-lg border border-blue-200 bg-blue-50 p-4">
-                  <p className="text-sm text-blue-800">{summaryProgress}</p>
-                </div>
-              )}
-
-              <button
-                onClick={handleGenerateSummary}
-                disabled={generatingSummary}
-                className="rounded-lg bg-linear-to-r from-green-600 to-emerald-600 px-6 py-3 font-semibold text-white hover:shadow-lg disabled:opacity-50"
-              >
-                {generatingSummary
-                  ? "Generating..."
-                  : "Generate Summary with ChatGPT"}
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Audio Generation */}
-        {bookId && (
-          <div className="mt-6 rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-            <h2 className="mb-4 text-xl font-bold text-gray-900">
-              🎧 Audio Generation
-            </h2>
-            <div className="space-y-4">
-              <p className="text-gray-600">
-                Generate audio using Text-to-Speech
-              </p>
-
-              {audioProgress && (
-                <div className="rounded-lg border border-purple-200 bg-purple-50 p-4">
-                  <p className="text-sm text-purple-800">{audioProgress}</p>
-                </div>
-              )}
-
-              <button
-                onClick={handleGenerateAudio}
-                disabled={generatingAudio}
-                className="rounded-lg bg-linear-to-r from-purple-600 to-pink-600 px-6 py-3 font-semibold text-white hover:shadow-lg disabled:opacity-50"
-              >
-                {generatingAudio ? "Generating" : "🎧 Generate Audio"}
-              </button>
-            </div>
-          </div>
-        )}
-      </div>
+      <AudioGenerationSection
+        bookId={bookId}
+        isGenerating={generatingAudio}
+        progress={audioProgress}
+        onGenerate={handleGenerateAudio}
+      />
     </div>
   );
 }
